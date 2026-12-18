@@ -1,11 +1,9 @@
-
-name: PENTEN New Android Build
+name: Build PENTEN APK
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [ main ]
 
 permissions:
   contents: read
@@ -13,40 +11,29 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
+      - name: دریافت پروژه
         uses: actions/checkout@v4
 
-      - name: Extract PENTEN project
-        run: |
-          mkdir -p project-files
-          unzip -o PENTEN_New_Standalone_Project-1.zip -d project-files
-          find project-files -type f | head -50
+      - name: استخراج فایل پروژه
+        run: unzip -o PENTEN_FINAL_RED_BLACK_OFFLINE_SOURCE_2026-12-18.zip -d .
 
-      - name: Locate Android project
-        run: |
-          ROOT=$(find project-files -name settings.gradle -o -name settings.gradle.kts | head -1 | xargs dirname)
-          if [ -z "$ROOT" ]; then
-            echo "Android project not found"
-            exit 1
-          fi
-          echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
-
-      - name: Setup Java
+      - name: نصب جاوا
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Build APK
-        run: |
-          cd "$PROJECT_ROOT"
-          gradle assembleDebug --no-daemon
+      - name: نصب Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-      - name: Upload APK
+      - name: ساخت APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: ذخیره فایل APK
         uses: actions/upload-artifact@v4
         with:
-          name: PENTEN-New-APK
-          path: project-files/**/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          name: PENTEN-APK
+          path: app/build/outputs/apk/debug/*.apk
