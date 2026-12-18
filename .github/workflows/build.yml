@@ -1,0 +1,52 @@
+
+name: PENTEN New Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract PENTEN project
+        run: |
+          mkdir -p project-files
+          unzip -o PENTEN_New_Standalone_Project-1.zip -d project-files
+          find project-files -type f | head -50
+
+      - name: Locate Android project
+        run: |
+          ROOT=$(find project-files -name settings.gradle -o -name settings.gradle.kts | head -1 | xargs dirname)
+          if [ -z "$ROOT" ]; then
+            echo "Android project not found"
+            exit 1
+          fi
+          echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_ROOT"
+          gradle assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PENTEN-New-APK
+          path: project-files/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
